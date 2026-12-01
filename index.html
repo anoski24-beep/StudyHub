@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Study Hub</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font: 16px system-ui, sans-serif;
+      color: #172033; background: #f3f6fb;
+    }
+    header { padding: 24px 18px; background: #3157d5; color: white; }
+    header h1 { margin: 0 0 5px; }
+    main { max-width: 850px; margin: 20px auto; padding: 0 14px; }
+    section {
+      background: white; margin: 14px 0; padding: 18px;
+      border-radius: 14px; box-shadow: 0 2px 10px #17203312;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.15rem; }
+    form { display: flex; gap: 8px; margin: 8px 0; }
+    input, textarea, button {
+      font: inherit; padding: 10px; border: 1px solid #ccd3e0;
+      border-radius: 8px;
+    }
+    input, textarea { min-width: 0; flex: 1; }
+    textarea { width: 100%; min-height: 90px; }
+    button { cursor: pointer; color: white; background: #3157d5; border: 0; }
+    .entry { padding: 10px 0; border-bottom: 1px solid #e6eaf1; }
+    .entry button { float: right; padding: 4px 8px; background: #68738a; }
+    @media (max-width: 520px) {
+      form { flex-wrap: wrap; }
+      form input { flex-basis: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>My Study Hub</h1>
+    <div>Your schedule, tasks, notes, and study searches in one place.</div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Search the internet</h2>
+      <form id="searchForm">
+        <input id="search" placeholder="Search tutorials, topics, or questions" required>
+        <button>Search</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Schedule</h2>
+      <form data-list="schedule">
+        <input placeholder="What are you doing?" required>
+        <input type="datetime-local" aria-label="Date and time" required>
+        <button>Add</button>
+      </form>
+      <div id="schedule"></div>
+    </section>
+
+    <section>
+      <h2>Tasks</h2>
+      <form data-list="tasks">
+        <input placeholder="Add a task" required>
+        <button>Add</button>
+      </form>
+      <div id="tasks"></div>
+    </section>
+
+    <section>
+      <h2>Notes</h2>
+      <textarea id="notes" placeholder="Write study notes or ideas here..."></textarea>
+    </section>
+  </main>
+
+  <script>
+    const load = key => JSON.parse(localStorage.getItem(key) || "[]");
+    const save = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+
+    function render(key) {
+      const box = document.getElementById(key);
+      box.replaceChildren();
+      load(key).forEach((item, index) => {
+        const row = document.createElement("div");
+        row.className = "entry";
+        row.textContent = item.text + (item.when ? " — " + item.when : "");
+        const remove = document.createElement("button");
+        remove.textContent = "Delete";
+        remove.onclick = () => {
+          const items = load(key);
+          items.splice(index, 1);
+          save(key, items);
+          render(key);
+        };
+        row.append(" ", remove);
+        box.append(row);
+      });
+    }
+
+    document.querySelectorAll("form[data-list]").forEach(form => {
+      const key = form.dataset.list;
+      form.onsubmit = event => {
+        event.preventDefault();
+        const fields = [...form.querySelectorAll("input")];
+        const item = { text: fields[0].value.trim() };
+        if (fields[1]) item.when = fields[1].value.replace("T", " ");
+        save(key, [...load(key), item]);
+        form.reset();
+        render(key);
+      };
+      render(key);
+    });
+
+    document.getElementById("searchForm").onsubmit = event => {
+      event.preventDefault();
+      const query = document.getElementById("search").value.trim();
+      if (query) window.open(
+        "https://www.google.com/search?q=" + encodeURIComponent(query),
+        "_blank", "noopener"
+      );
+    };
+
+    const notes = document.getElementById("notes");
+    notes.value = localStorage.getItem("notes") || "";
+    notes.oninput = () => localStorage.setItem("notes", notes.value);
+  </script>
+</body>
+</html>
